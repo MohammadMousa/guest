@@ -1,0 +1,39 @@
+server:
+  port: ${SERVER_PORT:8080}
+  # "none": X-Forwarded-* headers are ignored, so callers cannot fake their IP address.
+  # "native": only for use behind a reverse proxy that replaces those headers; see docs/DEPLOYMENT.md.
+  forward-headers-strategy: ${FORWARD_HEADERS_STRATEGY:none}
+spring:
+  application:
+    name: guest
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3309/guest?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true}
+    username: ${DB_USERNAME:guest}
+    password: ${DB_PASSWORD:}
+  mvc:
+    problemdetails:
+      enabled: false
+guest:
+  cors-allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:8084}
+  session:
+    idle-timeout: ${SESSION_IDLE_TIMEOUT:12h}
+    max-lifetime: ${SESSION_MAX_LIFETIME:7d}
+  login:
+    max-failures-per-user: 5
+    max-failures-per-ip: 30
+    lock-duration: 15m
+  payments:
+    live-mode: ${PAYMENTS_LIVE_MODE:false}
+    reconciler-enabled: true
+    return-base-url: ${PAYMENT_RETURN_BASE_URL:http://localhost:8085}
+    stripe:
+      secret-key: ${STRIPE_SECRET_KEY:}
+      base-url: https://api.stripe.com
+    myfatoorah:
+      api-key: ${MYFATOORAH_API_KEY:}
+      base-url: ${MYFATOORAH_BASE_URL:https://apitest.myfatoorah.com}
+      payment-method-id: ${MYFATOORAH_PAYMENT_METHOD_ID:2}
+      account-currency: ${MYFATOORAH_ACCOUNT_CURRENCY:}
+  bootstrap-admin:
+    username: ${ADMIN_USERNAME:}
+    password: ${ADMIN_PASSWORD:}

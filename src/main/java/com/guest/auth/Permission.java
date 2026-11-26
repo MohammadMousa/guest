@@ -1,0 +1,17 @@
+package com.guest.auth;
+
+public enum Permission {
+    VIEW_OPERATIONS,
+    VIEW_GUESTS,
+    MANAGE_GUESTS,
+    MANAGE_RESERVATIONS,
+    CHECK_IN_OUT,
+    MARK_ROOM_CLEAN,
+    VIEW_PAYMENTS,
+    RECORD_PAYMENTS,
+    REVERSE_PAYMENTS,
+    MANAGE_ROOMS,
+    VIEW_REPORTS,
+    MANAGE_USERS,
+    MANAGE_SETTINGS
+}

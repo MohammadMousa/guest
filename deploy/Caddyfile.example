@@ -1,0 +1,17 @@
+# One HTTPS address for everything. Copy to deploy/Caddyfile and use your own domain.
+# Caddy gets the certificate itself, and by default replaces any X-Forwarded-For a visitor
+# sends, which FORWARD_HEADERS_STRATEGY=native relies on. Do not add "trusted_proxies".
+hotel.example.com {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+	}
+	handle /api/* {
+		reverse_proxy 127.0.0.1:8083
+	}
+	handle /pay/* {
+		reverse_proxy 127.0.0.1:8085
+	}
+	handle {
+		reverse_proxy 127.0.0.1:8084
+	}
+}

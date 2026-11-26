@@ -1,0 +1,8 @@
+target/
+.env
+*.log
+.idea/
+*.iml
+backups/
+deploy/config.json
+deploy/Caddyfile
