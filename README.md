@@ -4,6 +4,9 @@ REST API for the GUEST hotel management system. The admin web app is in `../gues
 
 Java 21, Spring Boot 4.1, JDBC, MySQL 8, Flyway.
 
+**Demo video:** https://youtu.be/psd69Ijl9YU · screenshots are in the
+[dashboard README](../guest_dashboard/README.md).
+
 Documents: [installation](docs/INSTALL.md) · [deployment and backups](docs/DEPLOYMENT.md) ·
 [user guide](docs/USER_GUIDE.md) · [دليل الاستخدام](docs/USER_GUIDE.ar.md)
 
@@ -160,7 +163,11 @@ Check-in, extension and checkout follow the same rule.
 - Every controller method needs `@PublicEndpoint`, `@SignedIn` or `@Requires(permission)`.
   A method with none of them is refused for everyone.
 - Role permissions are defined in `auth/Role.java`. Viewers cannot see guest details or money.
-- No public registration. The first admin comes from `.env`.
+- Staff accounts are created by the manager; the first admin comes from `.env`. The only public
+  sign-up creates a GUEST account, which can book online and see only its own bookings.
+- Roles: ADMIN (shown as Manager), RECEPTIONIST, EMPLOYEE (add bill items only), VIEWER and GUEST.
+  Online bookings stay RESERVED and hold the room, but check-in is refused until a manager approves
+  them, or the booking is paid in full.
 - Sessions end after 12 idle hours or 7 days. Only token hashes are stored.
 - Sign-in: 5 failures lock a username, and 30 lock an IP address, for 15 minutes.
   Counts are in memory, so they assume one API instance and reset on restart.

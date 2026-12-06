@@ -8,6 +8,7 @@ and the first reservation locks the currency. It refuses to run if there is any 
     python3 scripts/seed_demo.py --api http://localhost:8083
 
 Everything goes through the API, so the same rules apply as in the app.
+It also creates demo staff (reception, restaurant) and a guest (omar.khalil) with a booking to approve.
 """
 import argparse, datetime, getpass, json, os, sys, urllib.error, urllib.request, uuid
 
@@ -62,14 +63,14 @@ for number, kind, capacity, price in (("101", 0, 1, 220), ("102", 0, 1, 220), ("
         "defaultPriceMinor": price * unit, "currencyCode": currency})
 
 guests = [call("POST", "/api/guests", {"fullName": name, "phone": phone})["id"] for name, phone in (
-    ("Demo Guest One", "0500000001"), ("Demo Guest Two", "0500000002"), ("نزيل تجريبي أول", "0500000003"),
-    ("نزيلة تجريبية ثانية", "0500000004"), ("Demo Guest Five", "0500000005"))]
+    ("Sophie Laurent", "+33 6 78 21 45 09"), ("Daniel Whitmore", "+44 7700 900451"), ("خالد الدوسري", "+966 50 421 8628"),
+    ("سارة القحطاني", "+966 57 898 4999"), ("Kenji Watanabe", "+81 90 4417 2203"))]
 
 
 def book(room, guest, start, end):
     return call("POST", "/api/reservations", {
         "guestId": guests[guest], "roomId": rooms[room]["id"], "checkIn": day(start), "checkOut": day(end),
-        "nightlyRateMinor": rooms[room]["defaultPriceMinor"], "currencyCode": currency, "notes": "Sample data"})
+        "nightlyRateMinor": rooms[room]["defaultPriceMinor"], "currencyCode": currency, "notes": None})
 
 
 def pay(reservation, amount, method):
@@ -98,4 +99,25 @@ call("POST", f"/api/reservations/{cancelled['id']}/cancel", {"reason": "Plans ch
 maintenance = next(r for r in call("GET", "/api/rooms") if r["roomNumber"] == "102")
 call("POST", f"/api/rooms/{maintenance['id']}/status", {"status": "MAINTENANCE", "version": maintenance["version"]})
 
-print("Sample data added: 6 rooms, 5 guests, 5 reservations and 3 payments.")
+# Bill additions on the stay in progress (staff with ADD_CHARGES can do this from a phone).
+for category, text, quantity, price in (("RESTAURANT", "Dinner buffet", 2, 160), ("ROOM_SERVICE", "Breakfast in room", 2, 85),
+                                        ("LAUNDRY", "Pressing", 3, 15)):
+    call("POST", f"/api/reservations/{staying['id']}/charges", {
+        "category": category, "description": text, "quantity": quantity, "unitPriceMinor": price * unit,
+        "currencyCode": currency, "requestKey": uuid.uuid4().hex})
+
+# Staff for each role, and a guest who books online (that booking waits for approval).
+password = "Guest@2026!"
+for user, name, role in (("reception", "Huda Saleh", "RECEPTIONIST"), ("restaurant", "Yousef Karimi", "EMPLOYEE")):
+    call("POST", "/api/users", {"username": user, "fullName": name, "role": role, "password": password})
+portal = call("POST", "/api/auth/sign-up", {"fullName": "Omar Khalil", "phone": "+20 100 555 7731",
+                                            "username": "omar.khalil", "password": password})
+token = portal["token"]
+offer = call("GET", f"/api/portal/offers?checkIn={day(10)}&checkOut={day(13)}")
+call("POST", "/api/portal/reservations", {
+    "roomTypeId": offer[0]["roomTypeId"], "capacity": offer[0]["capacity"], "nightlyRateMinor": offer[0]["nightlyRateMinor"],
+    "checkIn": day(10), "checkOut": day(13), "currencyCode": currency, "notes": "Family holiday"})
+token = None
+
+print("Sample data added: 6 rooms, 5 guests, 5 reservations, 3 payments, 3 bill additions, "
+      f"2 staff users and 1 online booking awaiting approval. Staff and guest password: {password}")
