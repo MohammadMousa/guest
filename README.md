@@ -34,9 +34,10 @@ In short (details in [docs/INSTALL.md](docs/INSTALL.md)):
 
 | Method and path | Who |
 |---|---|
-| `GET /api/health`, `POST /api/auth/login` | anyone |
+| `GET /api/health`, `POST /api/auth/login`, `POST /api/auth/sign-up` (creates a GUEST account) | anyone |
 | `GET /api/auth/me`, `POST /api/auth/logout`, `POST /api/auth/password` | signed in |
-| `GET /api/settings`, `GET /api/rooms`, `GET /api/room-types` | all roles |
+| `GET /api/settings` | signed in |
+| `GET /api/rooms`, `GET /api/room-types` | all staff roles |
 | `PUT /api/settings` | Admin |
 | `POST /api/rooms`, `PUT /api/rooms/{id}` | Admin |
 | `POST /api/room-types`, `PUT /api/room-types/{id}` | Admin |
@@ -45,7 +46,8 @@ In short (details in [docs/INSTALL.md](docs/INSTALL.md)):
 | `GET /api/reservations?status=&q=&guestId=&roomId=&from=&to=`, `GET /api/reservations/{id}` | Admin, Receptionist |
 | `POST /api/reservations`, `PUT /api/reservations/{id}`, `POST /api/reservations/{id}/cancel` | Admin, Receptionist |
 | `GET /api/rooms/{id}/reservations` (open bookings of a room) | Admin |
-| `POST /api/reservations/{id}/check-in`, `.../extend` | Admin, Receptionist |
+| `POST /api/reservations/{id}/check-in`, `.../extend` | Admin, Receptionist; check-in is refused while an online booking awaits approval |
+| `POST /api/reservations/{id}/approve` (reject = cancel with a reason); `awaitingApproval=true` filter on the list | Admin, Receptionist |
 | `GET`, `POST /api/reservations/{id}/check-out` (quote, then confirm) | Admin, Receptionist |
 | `GET /api/guests?q=&page=&size=`, `GET /api/guests/{id}` | Admin, Receptionist |
 | `POST /api/guests`, `PUT /api/guests/{id}` | Admin, Receptionist |
@@ -55,6 +57,11 @@ In short (details in [docs/INSTALL.md](docs/INSTALL.md)):
 | `POST /api/reservations/{id}/payment-links`, `GET /api/payment-links/{id}`, `POST .../check`, `.../cancel` | Admin, Receptionist |
 | `GET /api/payment-gateways` | Admin, Receptionist |
 | `PUT /api/payment-gateways/{STRIPE|MYFATOORAH}` | Admin |
+| `GET /api/in-house`, `GET /api/charges?reservationId=&from=&to=` (bill additions) | Admin, Receptionist, Employee |
+| `POST /api/reservations/{id}/charges` (only while checked in; `requestKey` makes it safe to retry) | Admin, Receptionist, Employee |
+| `POST /api/charges/{id}/void` (once, with a reason, only while checked in) | Admin |
+| `GET /api/portal/hotel`, `GET /api/portal/offers?checkIn=&checkOut=`, `POST /api/portal/reservations` | Guest |
+| `GET /api/portal/reservations`, `POST /api/portal/reservations/{id}/cancel` (own bookings only) | Guest |
 | `GET /api/dashboard` | all roles; guest lists hidden from Viewer, payment alerts from roles without payments |
 | `GET /api/reports/financial?from=&to=`, `.../completed-stays`, `.../balances` | Admin |
 | `GET /api/users`, `POST /api/users`, `PUT /api/users/{id}`, `POST /api/users/{id}/password` | Admin |

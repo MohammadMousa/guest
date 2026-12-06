@@ -13,9 +13,14 @@ After five wrong passwords, the username is locked for 15 minutes.
 
 | Role | Can do |
 |---|---|
-| **Admin** | Everything, including rooms, users, settings, refunds and reports |
-| **Receptionist** | Guests, reservations, check-in and check-out, payments, marking rooms clean |
+| **Manager** (Admin) | Everything, including rooms, users, settings, refunds, reports and approving online bookings (receptionists can approve too) |
+| **Receptionist** | Guests, reservations, check-in and check-out, payments, bill additions, marking rooms clean |
+| **Employee** | Only **Additions**: adding restaurant, laundry, spa and similar items to a staying guest's bill |
 | **Viewer** | See rooms, availability and today's counts. No guest details or money |
+| **Guest** | Books their own stay online and sees only their own bookings (see [Booking online](#booking-online-guests)) |
+
+Staff accounts are created by the manager under **Settings → Users**. Guests create their own with
+**New guest? Create an account** on the sign-in page; a manager cannot create or change them.
 
 ## The day
 
@@ -81,6 +86,14 @@ room first, the system tells you and shows the rooms still free.
 **Cancel reservation**. For a guest who does not come, cancel and note the reason. There are no
 cancellation fees; money already paid shows as a refund due.
 
+## Online bookings
+
+A booking made by a guest online is marked **Online booking** and **Awaiting approval**. It already
+holds the room, but **Check in** is refused until a manager or receptionist approves it. Open it and press
+**Approve**, or **Reject** with a reason (which cancels it). A booking paid in full is approved
+automatically. Awaiting bookings are on the dashboard under **Needs attention**, and in
+**Reservations** under the **Awaiting approval** filter.
+
 ## Check-in
 
 Open the reservation and press **Check in**. This is possible from the arrival date until the day
@@ -97,6 +110,21 @@ another room.
 
 **Extend stay** moves the check-out date later at the same rate, if the room is free. If a guest is
 past their check-out date, extra nights are charged **only if you extend first**.
+
+## Bill additions
+
+Extras such as room service, restaurant, minibar, laundry, spa and transport go on the guest's bill
+from **Additions**, which receptionists and employees see (managers can use it too).
+
+1. Open **Additions**. Every room with a guest checked in is a card, with the extras so far.
+2. Press the room, then choose a **category**. The **Quick picks** fill in a usual description and
+   price; change either if needed.
+3. Set the quantity and press **Add charge**.
+
+Additions can only be made while the guest is checked in. A wrong entry is not deleted: a manager
+opens the reservation and presses the block icon beside it, with a reason. The item stays on the
+bill, struck through. Extras are added to the room charge in the balance, at check-out and in
+the reports.
 
 ## Check-out
 
@@ -129,9 +157,18 @@ Open a reservation and press **Payments** to see the charge, what is paid and wh
 - **Refund:** money was given back. **The system does not send money.** Return it first (for online
   payments, in the gateway's portal), then record the refund with its reference.
 
+## Booking online (guests)
+
+1. On the sign-in page press **New guest? Create an account**. Enter your name, phone number and a
+   username and password.
+2. In **Book**, choose your dates. Each card is a kind of room with its price per night and total.
+3. Press **Book now**, check the summary, add any special requests and confirm.
+4. **My stays** lists your bookings. A booking shows **Awaiting approval** until the hotel confirms
+   it. You can cancel it there before arrival. Payment is at the hotel, by cash, card or bank transfer.
+
 ## Reports (admins)
 
-- **Revenue** is what completed stays came to, by check-out date, paid or not.
+- **Revenue** is what completed stays came to (room nights plus extras), by check-out date, paid or not.
 - **Payments received** is money that moved, by payment date. Net = received − refunds − reversals.
 - The two are different and are not added together. A future booking is neither.
 - **Open balances** shows what is unpaid or to be refunded **now**, whatever dates you choose.

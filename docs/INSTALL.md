@@ -69,8 +69,9 @@ On a **new, empty** installation you can add made-up data to try things out:
     cd guest
     python3 scripts/seed_demo.py
 
-It cannot be removed afterwards, so never run it where real records will be kept. It refuses to
-run if rooms, guests or reservations already exist. To start over on a training installation,
+It also creates a receptionist (`reception`), an employee (`restaurant`) and a guest (`omar.khalil`)
+whose booking waits for approval, all with the password `Guest@2026!`. It cannot be removed
+afterwards, so never run it where real records will be kept. It refuses to run if rooms, guests or reservations already exist. To start over on a training installation,
 `docker compose down -v` **erases the whole database**; then run `docker compose up -d` again,
 with the admin values back in `.env`.
 
