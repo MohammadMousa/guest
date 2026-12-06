@@ -49,7 +49,9 @@ class ReportService {
         var open = reports.openBalances();
         return new FinancialReport(range.from(), range.to(),
                 new FinancialReport.Revenue(stays.stream().mapToLong(ReportRepository.CompletedStay::amountMinor).sum(),
-                        stays.size(), stays.stream().mapToLong(ReportRepository.CompletedStay::nights).sum()),
+                        stays.size(), stays.stream().mapToLong(ReportRepository.CompletedStay::nights).sum(),
+                        stays.stream().mapToLong(ReportRepository.CompletedStay::accommodationMinor).sum(),
+                        stays.stream().mapToLong(ReportRepository.CompletedStay::extrasMinor).sum()),
                 new FinancialReport.Payments(received, refunded, reversed, received - refunded - reversed, methods),
                 new FinancialReport.Balances(
                         bucket(open, b -> b.balanceMinor() > 0 && b.status().equals("CHECKED_OUT")),

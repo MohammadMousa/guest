@@ -60,6 +60,34 @@ class ReservationService {
         return find(id);
     }
 
+    /**
+     * A guest booking for themself online: always at the room's current price, and waiting for the
+     * hotel's approval. It holds the room meanwhile, under the same rules as any booking.
+     */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public Reservation createOnline(long userId, long guestId, long roomId, LocalDate checkIn, LocalDate checkOut,
+                                    String notes, String currencyCode) {
+        var room = rooms.findById(roomId)
+                .orElseThrow(() -> Errors.badRequest("ROOM_UNAVAILABLE", "This room does not exist"));
+        var stay = new ReservationRepository.Stay(guestId, roomId, checkIn, checkOut, room.defaultPriceMinor(),
+                Text.optional(notes));
+        // create() runs inside this transaction and locks the room before checking it is free.
+        long id = create(userId, stay, currencyCode).id();
+        reservations.markOnline(id);
+        audit.record(userId, "ONLINE_BOOKING", "RESERVATION", id);
+        return find(id);
+    }
+
+    /** Confirms an online booking. A booking paid in full is approved on its own. */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public Reservation approve(long userId, long id, int version) {
+        Reservation current = lockEditable(id, version);
+        if (!current.awaitingApproval()) throw invalidStatus();
+        reservations.approve(id, userId, clock.instant());
+        audit.record(userId, "BOOKING_APPROVED", "RESERVATION", id);
+        return find(id);
+    }
+
     /** Only a reservation that has not started can be edited; during a stay it can only be extended. */
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public Reservation update(long userId, long id, ReservationRepository.Stay stay, String currencyCode, int version) {
@@ -110,6 +138,9 @@ class ReservationService {
     public Reservation checkIn(long userId, long id, int version) {
         HotelSettings hotel = settings.lockShared();
         Reservation current = lockInStatus(id, version, ReservationStatus.RESERVED);
+        if (current.awaitingApproval()) {
+            throw Errors.conflict("AWAITING_APPROVAL", "Approve this online booking before checking in");
+        }
         if (hotel.today().isBefore(current.checkIn())) {
             throw Errors.conflict("CHECK_IN_TOO_EARLY", "The check-in date has not arrived. Change the dates first");
         }

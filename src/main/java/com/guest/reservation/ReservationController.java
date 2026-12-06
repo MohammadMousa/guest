@@ -60,11 +60,12 @@ public class ReservationController {
                            @RequestParam(name = "q", required = false) String query,
                            @RequestParam(required = false) LocalDate from,
                            @RequestParam(required = false) LocalDate to,
+                           @RequestParam(defaultValue = "false") boolean awaitingApproval,
                            @RequestParam(defaultValue = "0") int page,
                            @RequestParam(defaultValue = "20") int size) {
         int pageSize = Math.clamp(size, 1, 100);
         int pageNumber = Math.clamp(page, 0, 100_000);
-        var filter = new ReservationRepository.Filter(status, guestId, roomId, query, from, to);
+        var filter = new ReservationRepository.Filter(status, guestId, roomId, query, from, to, awaitingApproval);
         return new ReservationPage(reservations.search(filter, pageSize, (long) pageNumber * pageSize),
                 reservations.count(filter), pageNumber, pageSize);
     }
@@ -103,6 +104,14 @@ public class ReservationController {
     Reservation cancel(@RequestAttribute(CurrentUser.ATTRIBUTE) CurrentUser user, @PathVariable long id,
                        @Valid @RequestBody CancelRequest body) {
         return service.cancel(user.id(), id, body.reason(), body.version());
+    }
+
+    /** Confirms a guest's online booking. Rejecting one is cancelling it, with a reason. */
+    @Requires(Permission.MANAGE_RESERVATIONS)
+    @PostMapping("/api/reservations/{id}/approve")
+    Reservation approve(@RequestAttribute(CurrentUser.ATTRIBUTE) CurrentUser user, @PathVariable long id,
+                        @Valid @RequestBody VersionRequest body) {
+        return service.approve(user.id(), id, body.version());
     }
 
     @Requires(Permission.CHECK_IN_OUT)

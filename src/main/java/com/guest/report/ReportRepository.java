@@ -16,8 +16,11 @@ class ReportRepository {
     record ReservationRow(long id, String reservationNumber, String guestName, String roomNumber, LocalDate checkIn,
                           LocalDate checkOut, String status, long createdMinutesAgo) {}
 
+    /** {@code amountMinor} = accommodation + extras. */
     record CompletedStay(long id, String reservationNumber, String guestName, String roomNumber, Instant checkedOutAt,
-                         int nights, long amountMinor) {}
+                         int nights, long accommodationMinor, long extrasMinor) {
+        long amountMinor() { return accommodationMinor + extrasMinor; }
+    }
 
     record BalanceRow(long id, String reservationNumber, String guestName, String roomNumber, LocalDate checkIn,
                       LocalDate checkOut, String status, long chargeMinor, long paidMinor, long balanceMinor) {}
@@ -96,6 +99,12 @@ class ReportRepository {
         return count("SELECT COUNT(*) FROM reservations WHERE status = 'CHECKED_IN'");
     }
 
+    /** Online bookings waiting for the hotel's approval, soonest arrival first. */
+    List<ReservationRow> awaitingApproval() {
+        return jdbc.sql(ROW + "WHERE r.status = 'RESERVED' AND r.approval = 'PENDING' ORDER BY r.check_in, r.id")
+                .query((rs, i) -> row(rs)).list();
+    }
+
     long countLinksNeedingReview() {
         return count("SELECT COUNT(*) FROM payment_links WHERE status = 'NEEDS_REVIEW'");
     }
@@ -105,12 +114,12 @@ class ReportRepository {
     /** Completed stays, by the moment of check-out. Only these are revenue. */
     List<CompletedStay> completedStays(DateRange range) {
         return jdbc.sql("SELECT r.id, r.reservation_number, g.full_name, m.room_number, r.checked_out_at, "
-                        + "r.charged_nights, r.final_total_minor" + JOINS
+                        + "r.charged_nights, r.final_total_minor, " + ReservationLedger.EXTRAS + JOINS
                         + "WHERE r.status = 'CHECKED_OUT' AND r.checked_out_at >= ? AND r.checked_out_at < ? "
                         + "ORDER BY r.checked_out_at, r.id")
                 .params(Timestamp.from(range.startInstant()), Timestamp.from(range.endInstant()))
                 .query((rs, i) -> new CompletedStay(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getString(4),
-                        rs.getTimestamp(5).toInstant(), rs.getInt(6), rs.getLong(7)))
+                        rs.getTimestamp(5).toInstant(), rs.getInt(6), rs.getLong(7), rs.getLong(8)))
                 .list();
     }
 

@@ -26,17 +26,23 @@ class ReservationRepository {
         long totalMinor() { return Math.multiplyExact(nights(), nightlyRateMinor); }
     }
 
-    record Filter(ReservationStatus status, Long guestId, Long roomId, String query, LocalDate from, LocalDate to) {}
+    record Filter(ReservationStatus status, Long guestId, Long roomId, String query, LocalDate from, LocalDate to,
+                  boolean awaitingApproval) {
+        Filter(ReservationStatus status, Long guestId, Long roomId, String query, LocalDate from, LocalDate to) {
+            this(status, guestId, roomId, query, from, to, false);
+        }
+    }
 
     private static final String FROM = " FROM reservations r "
             + "JOIN guests g ON g.id = r.guest_id JOIN rooms m ON m.id = r.room_id "
             + "JOIN users cu ON cu.id = r.created_by LEFT JOIN users xu ON xu.id = r.cancelled_by "
             + "LEFT JOIN users iu ON iu.id = r.checked_in_by LEFT JOIN users ou ON ou.id = r.checked_out_by "
-            + "CROSS JOIN hotel_settings hs";
+            + "LEFT JOIN users au ON au.id = r.approved_by CROSS JOIN hotel_settings hs";
 
     private static final String SELECT = "SELECT r.*, g.full_name AS guest_name, g.phone AS guest_phone, "
             + "m.room_number, cu.full_name AS created_by_name, xu.full_name AS cancelled_by_name, "
-            + "iu.full_name AS checked_in_by_name, ou.full_name AS checked_out_by_name, hs.time_zone, "
+            + "iu.full_name AS checked_in_by_name, ou.full_name AS checked_out_by_name, "
+            + "au.full_name AS approved_by_name, hs.time_zone, " + ReservationLedger.EXTRAS + " AS extras_minor, "
             + ReservationLedger.CHARGE + " AS charge_minor, " + ReservationLedger.PAID + " AS paid_minor" + FROM;
 
     private static final DateTimeFormatter LOCAL = DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm", Locale.ROOT);
@@ -81,6 +87,7 @@ class ReservationRepository {
             conditions.add("r.status = :status");
             params.put("status", f.status().name());
         }
+        if (f.awaitingApproval()) conditions.add("r.status = 'RESERVED' AND r.approval = 'PENDING'");
         if (f.guestId() != null) {
             conditions.add("r.guest_id = :guestId");
             params.put("guestId", f.guestId());
@@ -161,6 +168,18 @@ class ReservationRepository {
                 .update();
     }
 
+    /** Marks a booking just inserted as made online by the guest, waiting for the hotel's approval. */
+    void markOnline(long id) {
+        jdbc.sql("UPDATE reservations SET source = 'ONLINE', approval = 'PENDING' WHERE id = ?").param(id).update();
+    }
+
+    void approve(long id, long userId, Instant at) {
+        jdbc.sql("UPDATE reservations SET approval = 'APPROVED', approved_by = ?, approved_at = ?, "
+                        + "version = version + 1 WHERE id = ?")
+                .params(userId, Timestamp.from(at), id)
+                .update();
+    }
+
     void cancel(long id, String reason, long userId, Instant at) {
         jdbc.sql("UPDATE reservations SET status = 'CANCELLED', cancel_reason = ?, cancelled_by = ?, "
                         + "cancelled_at = ?, version = version + 1 WHERE id = ?")
@@ -238,6 +257,8 @@ class ReservationRepository {
                 rs.getString("cancelled_by_name"), rs.getString("created_by_name"),
                 rs.getTimestamp("created_at").toInstant(), rs.getTimestamp("updated_at").toInstant(),
                 rs.getInt("version"), stayed(rs), new Reservation.Money(rs.getLong("charge_minor"),
-                        rs.getLong("paid_minor"), rs.getLong("charge_minor") - rs.getLong("paid_minor")));
+                        rs.getLong("paid_minor"), rs.getLong("charge_minor") - rs.getLong("paid_minor"),
+                        rs.getLong("extras_minor")),
+                rs.getString("source"), rs.getString("approval"), rs.getString("approved_by_name"));
     }
 }

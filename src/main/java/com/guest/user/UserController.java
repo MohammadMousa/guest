@@ -49,6 +49,7 @@ public class UserController {
     @Transactional
     public UserRepository.Summary create(@RequestAttribute(CurrentUser.ATTRIBUTE) CurrentUser actor,
                                          @Valid @RequestBody Create body) {
+        requireStaffRole(body.role());
         PasswordRules.require(body.password());
         long id;
         try {
@@ -68,6 +69,8 @@ public class UserController {
                                          @PathVariable long id, @Valid @RequestBody Update body) {
         List<Long> admins = users.lockActiveAdminIds();
         var current = users.findById(id).orElseThrow(Errors::notFound);
+        requireStaffRole(current.role());
+        requireStaffRole(body.role());
         boolean accessChanges = current.role() != body.role() || current.active() != body.active();
         if (id == actor.id() && accessChanges) {
             throw Errors.conflict("CANNOT_CHANGE_OWN_ACCESS", "Another admin must change your role or deactivate you");
@@ -92,10 +95,15 @@ public class UserController {
         if (id == actor.id()) {
             throw Errors.conflict("USE_CHANGE_PASSWORD", "Use Change password for your own account");
         }
-        users.findById(id).orElseThrow(Errors::notFound);
+        requireStaffRole(users.findById(id).orElseThrow(Errors::notFound).role());
         PasswordRules.require(body.newPassword());
         users.updatePassword(id, encoder.encode(body.newPassword()));
         sessions.endAll(id);
         audit.record(actor.id(), "PASSWORD_RESET", "USER", id);
+    }
+
+    /** Guests open their own accounts online, tied to their guest profile; staff manage only staff. */
+    private static void requireStaffRole(Role role) {
+        if (role == Role.GUEST) throw Errors.badRequest("GUEST_ACCOUNT", "Guest accounts are opened by the guests");
     }
 }

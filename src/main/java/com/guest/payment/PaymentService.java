@@ -51,6 +51,7 @@ class PaymentService {
         long id = payments.insert(new PaymentRepository.NewPayment(reservationId, PaymentType.PAYMENT, amountMinor,
                 method, "MANUAL", paymentDate(date, hotel.today()), Text.optional(reference), Text.optional(notes),
                 null, null, requestKey, userId));
+        ledger.approveIfPaid(reservationId);
         audit.record(userId, "PAYMENT_RECORDED", "PAYMENT", id,
                 "reservation %d, %d %s".formatted(reservationId, amountMinor, method));
         return find(id);

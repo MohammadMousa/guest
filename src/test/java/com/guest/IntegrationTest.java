@@ -69,8 +69,10 @@ abstract class IntegrationTest {
     @BeforeEach
     void resetDatabase() {
         throttle.clear();
+        // Guest accounts point at guest profiles, and guest profiles at the users who made them.
+        jdbc.sql("UPDATE users SET guest_id = NULL").update();
         for (String table : new String[] {"user_sessions", "audit_log", "payment_links", "payments WHERE corrects_id IS NOT NULL",
-                "payments", "reservations", "guests", "rooms", "room_types"}) {
+                "payments", "charges", "reservations", "guests", "rooms", "room_types"}) {
             jdbc.sql("DELETE FROM " + table).update();
         }
         jdbc.sql("DELETE FROM users WHERE username <> 'admin'").update();

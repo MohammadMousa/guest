@@ -13,5 +13,11 @@ public enum Permission {
     MANAGE_ROOMS,
     VIEW_REPORTS,
     MANAGE_USERS,
-    MANAGE_SETTINGS
+    MANAGE_SETTINGS,
+    /** Add room service, laundry and other extras to a staying guest's bill. */
+    ADD_CHARGES,
+    /** Void a charge added by mistake. */
+    VOID_CHARGES,
+    /** A guest's own account: book online and see their own stays. Never given to staff. */
+    BOOK_ONLINE
 }

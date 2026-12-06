@@ -207,6 +207,7 @@ class PaymentLinkService {
                             hotel.today(), locked.gatewayReference(), null, null, locked.gatewayReference(), null,
                             locked.createdBy()));
                     links.setStatus(id, LinkStatus.PAID, null, null);
+                    ledger.approveIfPaid(reservationId);
                     audit.record(locked.createdBy(), "ONLINE_PAYMENT_CONFIRMED", "PAYMENT", paymentId,
                             "reservation %d, link %d".formatted(reservationId, id));
                 }

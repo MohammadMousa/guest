@@ -28,13 +28,14 @@ class DashboardService {
     record Movement(long expected, long done, long pending) {}
 
     record Counts(Movement arrivals, Movement departures, long overdueArrivals, long overdueStays,
-                  long activeReservations, long upcomingReservations) {}
+                  long activeReservations, long upcomingReservations, long awaitingApproval) {}
 
     /** Names guests, so it is only for users who may see them. */
     record Lists(List<ReportRepository.ReservationRow> arrivals, List<ReportRepository.ReservationRow> departures,
                  List<ReportRepository.ReservationRow> overdueArrivals,
                  List<ReportRepository.ReservationRow> overdueStays,
-                 List<ReportRepository.ReservationRow> upcoming, List<ReportRepository.ReservationRow> recent) {}
+                 List<ReportRepository.ReservationRow> upcoming, List<ReportRepository.ReservationRow> recent,
+                 List<ReportRepository.ReservationRow> awaitingApproval) {}
 
     /** @param hotelTime the time on the hotel's clock, "HH:mm" */
     record Dashboard(LocalDate today, String hotelTime, Rooms rooms, Counts counts, Lists lists, Long paymentLinksToReview) {}
@@ -66,12 +67,14 @@ class DashboardService {
         var lateArrivals = reports.overdueArrivals(today);
         var lateStays = reports.overdueStays(today);
         var rooms = availability.todaySummary();
+        var awaiting = reports.awaitingApproval();
 
         var counts = new Counts(movement(arrivals, "RESERVED"), movement(departures, "CHECKED_IN"),
-                lateArrivals.size(), lateStays.size(), reports.countActive(), reports.countUpcoming(today));
+                lateArrivals.size(), lateStays.size(), reports.countActive(), reports.countUpcoming(today),
+                awaiting.size());
         Lists lists = permissions.contains(Permission.VIEW_GUESTS)
                 ? new Lists(arrivals, departures, lateArrivals, lateStays, reports.upcoming(today, LIST_SIZE),
-                reports.recent(LIST_SIZE))
+                reports.recent(LIST_SIZE), awaiting)
                 : null;
         String hotelTime = HOUR_MINUTE.format(clock.instant().atZone(day.zone()));
         return new Dashboard(today, hotelTime,

@@ -11,7 +11,8 @@ import java.util.List;
 record FinancialReport(LocalDate from, LocalDate to, Revenue revenue, Payments payments, Balances balances,
                        List<Day> days) {
 
-    record Revenue(long totalMinor, long stays, long nights) {}
+    /** {@code totalMinor} = accommodation + extras (room service, laundry...) of the completed stays. */
+    record Revenue(long totalMinor, long stays, long nights, long accommodationMinor, long extrasMinor) {}
 
     /** {@code netMinor} = received - refunded - reversed. */
     record Payments(long receivedMinor, long refundedMinor, long reversedMinor, long netMinor,

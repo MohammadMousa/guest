@@ -28,7 +28,7 @@ public class UserRepository {
     }
 
     public List<Summary> findAll() {
-        return jdbc.sql("SELECT id, username, full_name, role, active FROM users ORDER BY username")
+        return jdbc.sql("SELECT id, username, full_name, role, active FROM users WHERE role <> 'GUEST' ORDER BY username")
                 .query((rs, i) -> new Summary(rs.getLong("id"), rs.getString("username"), rs.getString("full_name"),
                         Role.valueOf(rs.getString("role")), rs.getBoolean("active")))
                 .list();

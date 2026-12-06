@@ -4,6 +4,7 @@ import com.guest.audit.AuditLog;
 import com.guest.auth.CurrentUser;
 import com.guest.auth.Permission;
 import com.guest.auth.Requires;
+import com.guest.auth.SignedIn;
 import com.guest.common.Errors;
 import com.guest.common.Text;
 import jakarta.validation.Valid;
@@ -35,7 +36,8 @@ public class SettingsController {
         this.audit = audit;
     }
 
-    @Requires(Permission.VIEW_OPERATIONS)
+    /** Hotel name, currency and today's date: every signed-in user needs them, guests included. */
+    @SignedIn
     @GetMapping
     HotelSettings get() {
         return settings.get();
